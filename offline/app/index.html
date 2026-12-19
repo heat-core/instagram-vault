@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en" dir="ltr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="dark"><title>Instagram Vault · Offline Library</title>
+<link rel="stylesheet" href="style.css"><script src="core.js" defer></script><script src="import.js" defer></script><script src="ui.js" defer></script></head>
+<body><a href="#library" class="skip" data-t="skip">Skip to library</a>
+<header><div class="brand"><span class="mark" aria-hidden="true">▤</span> Instagram Vault <span class="badge" data-t="beta">offline beta</span></div><button id="lang" lang="fa">فارسی</button></header>
+<main>
+<section class="hero"><div class="eyebrow"><span class="dot"></span><span data-t="local">LOCAL WORKSPACE</span></div><h1 data-t="heading">Your offline library.</h1><p class="lead" data-t="lead">Find the posts you saved or liked, directly from your Instagram export. No account connection.</p>
+<div class="bar"><button id="choose" class="primary" data-t="choose">Import ZIP or JSON</button><button id="demo" data-t="demo">Try a sample</button>
+<input id="files" type="file" accept=".zip,.json" multiple hidden></div>
+<p class="fine" data-t="hint">Use a JSON-format export. Only bookmark details are read, not media or messages.</p></section>
+<section id="library" tabindex="-1"><div class="section-top"><div><div class="eyebrow" data-t="catalogue">CATALOGUE</div><h2 data-t="library">Library</h2></div><span id="total" class="count"></span></div>
+<div class="fields"><label><span data-t="search">Search</span><input type="search" id="query" maxlength="200" placeholder="Creator, caption, collection or post ID"></label>
+<label><span data-t="view">View</span><select id="group"><option value="all" data-t="all">All posts</option><option value="saved" data-t="saved">Saved</option><option value="liked" data-t="liked">Liked</option></select></label>
+<label><span data-t="sort">Sort</span><select id="sort"><option value="new" data-t="recent">Newest activity</option><option value="old" data-t="old">Oldest activity</option><option value="owner" data-t="creator">Creator</option></select></label></div>
+<div id="msg" role="status" aria-live="polite"></div><div id="stat" class="fine" role="status" aria-live="polite"></div>
+<div id="items" role="list"></div><div class="pager"><button id="prev" data-t="prev">Previous</button><span id="page"></span><button id="next" data-t="next">Next</button></div>
+</section><section class="storage"><div><div class="eyebrow" data-t="storage">STORAGE</div><h2 data-t="keep">Keep a copy</h2><p data-t="privacy">Imports stay in this tab unless you save a snapshot in this browser or export a file. Neither option encrypts your data.</p></div>
+<div class="bar"><button id="save" data-t="remember">Save to this browser</button><button id="backup" data-t="backup">Export library JSON</button><button id="csv" data-t="csv">Export filtered CSV</button><button id="clear" class="danger" data-t="clear">Clear library</button></div>
+<p class="fine" data-t="copyHint">JSON is a restorable backup of all records. CSV contains only the current filter. Clearing does not remove files you already exported.</p></section>
+</main><footer><span>Instagram Vault · 1.0.0-beta.1</span><span data-t="independent">Independent software. Not affiliated with Meta.</span></footer>
+<noscript>This offline viewer needs JavaScript in your local browser.</noscript></body></html>

@@ -1,0 +1,31 @@
+# Instagram Vault · Offline Library | 1.0.0-beta.1
+
+**This is a local beta candidate, not a published stable release.** It is the saved/liked bookmark edition of Instagram Vault. No Instagram login, internet, API key, Electron, Python or Node.js is needed to use it. This is a metadata library, not a media downloader. The original development suite is separate.
+
+**Start:** Extract the entire portable ZIP into one folder, then open **index.html** in a current desktop browser (not the ZIP preview). The Windows Setup alternative installs these same pages per user and adds a Start Menu shortcut; no administrator privileges. Windows Setup is unsigned. A manual install/launch/uninstall test on real Windows is still required before public release. Use the portable ZIP instead of overriding security warnings. Keep app files together.
+
+**Try it safely:** Choose **Try a sample**; or import **sample-export.zip**. The bundled ZIP contains two invented links, one in both Saved and Liked, and one collection. These links are example text, not working media. Importing your own files replaces the built-in sample. The portable package contains no real personal data.
+
+1. In Instagram's Accounts Center, request an export of your own information in **JSON**, including saved posts and likes (not HTML). Menu labels can vary. You don't sign in to Instagram from Vault. Meta's download may list a link/creator without a caption or media; unavailable fields stay empty.
+2. Select an original export ZIP or the extracted supported JSON files together. Recognized names include `saved_posts.json`, `liked_posts.json`, `posts_you've_liked.json`, and optional `saved_collections.json`. Numbered parts such as `saved_posts_1.json` work. ZIP members that aren't recognized are not opened. A bookmark can be both saved and liked; same shortcode = one entry. See counts for skipped rows and unmatched memberships. Import collection JSON together with the corresponding posts.
+3. Search creator, caption, collection or shortcode. Filter Saved/Liked and order by newest, oldest, or creator. Up to 30 items per page. Canonical post URLs are selectable text; the app does not visit them.
+4. **Export library JSON** is a versioned restorable backup of the whole library. Keep the download name `Instagram-Vault-library.json` (browser-generated numbered copies also work). To restore, import it; it merges without duplicates. **Export filtered CSV** is for a spreadsheet, not for restore. The export is in plain text, so share intentionally.
+5. By default imported records stay in this tab. **Save to this browser** writes a snapshot to the current browser profile's IndexedDB. Save again after edits/imports. Moving the app folder, switching browser, private browsing or clearing browser data can hide or remove that snapshot. Keep a JSON backup outside the app folder. **Clear library** removes the current list and this browser snapshot after confirmation, not exported files. Uninstalling only removes program files; clear the library first if you want to remove browser data. No telemetry or third-party requests. Language preference is saved locally where allowed.
+
+**Scope and limits:** Stored and Deflate ZIP entries; ZIP32 only, not encrypted, split or ZIP64 (for these, use your normal archive utility and select only supported extracted JSON files). No HTML exports, DMs, profile details, photo/video playback, remote previews, auto-downloads, account sync or AI processing. Tested against synthetic classic Meta wrapper shapes and labelled export arrays, not every Meta export variant or a personal archive. Bounded beta: 24 MiB per source JSON, 72 MiB selected JSON per import, up to 100 files/documents and 50,000 unique posts, 64 MiB normalized library. Backup limit 72 MiB. Archives with large amounts of unrelated media don't need to be loaded into memory; large activity sets should be exported over shorter time ranges. Unknown layouts are refused or reported as skipped; keep the original export.
+
+**License:** App code MIT, included in LICENSE. No Instagram source assets, third-party fonts or login code are bundled. The Windows installer uses the NSIS runtime; see THIRD-PARTY.txt. Independent project; not affiliated with Meta.
+
+---
+
+## فارسی | راهنمای سریع
+
+این نسخهٔ بتای آفلاین، **فهرست پست‌های ذخیره‌شده و پسندیده** است؛ خود عکس یا ویدیو را دانلود نمی‌کند. ورود حساب، کلید API، اینترنت یا نصب پایتون لازم نیست.
+
+۱. کل ZIP برنامه را در یک پوشه استخراج کن و **index.html** را با مرورگر دسکتاپ باز کن. در ویندوز، Setup همین فایل‌ها را برای کاربر فعلی نصب می‌کند. نصب‌کننده امضا نشده و اجرای واقعی آن در ویندوز هنوز در فهرست تست پیش از انتشار است؛ می‌توانی به‌جای آن از ZIP استفاده کنی. فایل‌ها را کنار هم نگه دار.
+۲. ابتدا **فارسی** و سپس **دیدن نمونه** را بزن یا `sample-export.zip` را وارد کن. تمام نمونه‌ها ساختگی‌اند.
+۳. از Accounts Center اینستاگرام، خروجی اطلاعات خودت شامل Saved و Likes را در قالب **JSON** بگیر. داخل برنامه وارد حسابت نمی‌شوی. ZIP اصلی یا JSONهای ذخیره/پسندیده را با هم انتخاب کن. مجموعه‌ها در صورت داشتن قالب سازگار همراه پست‌ها وارد می‌شوند. نبودن عکس یا توضیح در فایل را برنامه جبران نمی‌کند.
+۴. جست‌وجو بر اساس نام، توضیح، مجموعه و شناسه است. یک پست مشترک در هر دو فیلتر دیده می‌شود ولی دوبار شمرده نمی‌شود. لینک‌ها صرفاً متن‌اند. مورد ردشده در گزارش ورود مشخص است.
+۵. برای نگه‌داشتن داده، **خروجی JSON کتابخانه** بگیر. بعداً همین فایل را با نام اصلی‌اش وارد کن. CSV فقط نتایج فعلی است و پشتیبان نیست. **ذخیره در همین مرورگر** اختیاری است و فقط یک عکس لحظه‌ای از کتابخانه در پروفایل مرورگر می‌گذارد؛ پس از تغییرها دوباره ذخیره کن. جابه‌جایی مسیر برنامه یا پاک کردن داده‌های مرورگر می‌تواند این نسخه را از دسترس خارج کند. فایل پشتیبان را بیرون پوشهٔ برنامه نگه دار.
+۶. **پاک کردن کتابخانه** پس از تأیید، اطلاعات همین مرورگر را پاک می‌کند، نه فایل‌هایی را که قبلاً خروجی گرفته‌ای. فایل‌های خروجی و حافظهٔ مرورگر رمزگذاری‌شده نیستند. حذف برنامه، داده‌های مرورگر را پاک نمی‌کند.
+۷. حداکثر هر JSON ورودی ۲۴ مگابایت (MiB)، مجموع هر بار ورود ۷۲، کتابخانه ۶۴ و تعداد پست ۵۰هزار است. ZIP64، رمزدار یا چندبخشی را ابتدا محلی استخراج کن و فقط JSONهای پشتیبانی‌شده را بده. این بتا ساختارهای مشخصی از خروجی متا را با داده‌های ساختگی آزموده است، نه تمام نسخه‌ها یا یک آرشیو شخصی واقعی.

@@ -33,6 +33,8 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Offline library unit checks (no install)
+        run: node --test offline/tests/core.test.cjs
       - name: Install dependencies
         working-directory: ./desktop
         run: npm ci
