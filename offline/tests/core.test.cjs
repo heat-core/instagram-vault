@@ -1,0 +1,30 @@
+'use strict';
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const C=require('../app/core.js'), I=require('../app/import.js');
+const url='https://www.instagram.com/p/ABC_demo/';
+const s={saved_saved_media:[{title:'Nورا',string_map_data:{'Saved on':{href:url+'?x=1',timestamp:1704153600}}}]};
+const l={likes_media_likes:[{title:'Nورا',string_list_data:[{href:url,timestamp:1704240000}]}]};
+const legacy=[{timestamp:1704000000,label_values:[{label:'URL',value:url},{label:'Caption',value:'نور #سينما'},{title:'Owner',dict:[{dict:[{label:'Username',value:'Fixture'}]}]}]}];
+const collection=[{label_values:[{label:'Name',value:'Demo'},{title:'Media',dict:[{dict:[{label:'URL',value:url}]}]}]}];
+const read=(d,n='saved_posts.json')=>C.readDocument(d,n);
+const sample=()=>C.merge([],[read(s),read(l,'liked_posts.json'),read(legacy),read(collection,'saved_collections.json')]);
+test('saved and liked wrappers merge to one bookmark with two activity times',()=>{const r=sample();assert.equal(r.rows.length,1);assert.deepEqual([r.rows[0].saved,r.rows[0].liked,r.rows[0].savedAt,r.rows[0].likedAt],[true,true,1704153600,1704240000]);assert.equal(r.rows[0].url,url);});
+test('legacy labels retain caption and owner',()=>{const r=read(legacy).rows[0];assert.equal(r.owner,'Fixture');assert.equal(r.caption,'نور #سينما');});
+test('collection memberships are independent of member import order',()=>{assert.deepEqual(C.merge([],[read(collection,'saved_collections.json'),read(s)]).rows[0].collections,['Demo']);});
+test('unmatched collection membership is reported',()=>assert.equal(C.merge([],[read(collection,'saved_collections.json')]).unmatched,1));
+test('duplicate imports are idempotent',()=>{const r=sample();assert.deepEqual(C.merge(r.rows,[read(s),read(l,'liked_posts.json')]).rows,r.rows);});
+test('malformed individual rows are skipped and counted',()=>{const d=read({saved_saved_media:[null,{title:'missing'},...s.saved_saved_media]});assert.equal(d.skipped,2);assert.equal(d.rows.length,1);});
+test('unsupported documents and unrecognized wrappers do not masquerade as empty',()=>{assert.throws(()=>read({other:[]}),/unsupported/);assert.throws(()=>read([],'unrelated.json'),/unsupported/);assert.equal(read([]).rows.length,0);});
+test('unrecognized bookmark host is omitted, links are canonicalized',()=>{assert.equal(C.link('https://example.org/p/ABC/'),null);assert.deepEqual(C.link('https://instagram.com/reels/ABC/?q=1'),{id:'ABC',url:'https://www.instagram.com/reel/ABC/'});});
+test('backup is a lossless versioned round trip',()=>{const r=sample().rows;const d=read(JSON.parse(JSON.stringify(C.pack(r))),'Instagram-Vault-library.json');assert.deepEqual(C.merge([],[d]).rows,r);});
+test('invalid or unsupported backup refused',()=>{assert.throws(()=>read({...C.pack([]),version:2}),/badBackup/);assert.throws(()=>read(C.pack([{saved:'1'}])),/badBackup/);});
+test('normalizes common Persian search variants without altering source strings',()=>{assert.equal(C.norm('سينماي كوچك'),'سینمای کوچک');assert.equal(C.norm('یک‌بار'),'یک بار');});
+test('CSV quotes delimiters, embedded quotes, newline and spreadsheet formula prefix',()=>{const r=sample().rows;r[0].caption='=A1,"note"\nsecond';assert.ok(C.csv(r).includes('"\u0027=A1,""note""\nsecond"'));});
+test('UTF-8 BOM direct JSON accepted; malformed JSON refused',async()=>{const f=new File(['\uFEFF'+JSON.stringify(s)],'saved_posts.json');assert.equal((await I.files([f]))[0].rows.length,1);await assert.rejects(I.files([new File(['not JSON'],'saved_posts.json')]),/badJson/);});
+test('oversize document or record set declines before merging any state',async()=>{assert.throws(()=>read(Array(C.MAX_ROWS+1).fill(null)),/limit/);await assert.rejects(I.files([{name:'saved_posts.json',size:C.JSON_LIMIT+1}]),/limit/);});
+test('split names, mixed case and liked legacy filenames are recognized',()=>{assert.equal(C.kind('Saved_Posts_1.JSON'),'saved');assert.equal(C.kind("posts_you've_liked.json"),'liked');assert.equal(C.kind('Saved_Collections_2.JSON'),'collections');});
+test('backup rejects invalid date and ID mismatch',()=>{const r=sample().rows[0];for(const bad of [{...r,savedAt:-5},{...r,id:'B'}])assert.throws(()=>read(C.pack([bad])),/badBackup/);});
+
+
+test('recovers valid UTF-8 byte runs in Persian export labels without damaging ordinary accents',()=>{const x=structuredClone(s);x.saved_saved_media[0].title='café '+Buffer.from('نور','utf8').toString('latin1');assert.equal(read(x).rows[0].owner,'café نور');});

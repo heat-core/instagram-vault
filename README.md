@@ -1,3 +1,24 @@
+# Instagram Vault
+
+[فارسی](README.fa.md) · [Offline beta guide](offline/START-HERE.md) · [Build and verification](offline/README.md)
+
+**Offline Library • 1.0.0-beta.1 candidate (not publicly released).** A local, bilingual library for your own Instagram Saved/Liked JSON export. Import a ZIP or JSON, find saved and liked links, inspect duplicate counts and collections, and back up the library as JSON or filtered CSV. No login, remote service, personal data, AI or third-party fonts in the beta package.
+
+**Try it:** open [the offline entry point](offline/app/index.html) from your local checkout or extract the portable candidate and open `index.html` in your desktop browser. Choose **Try a sample** for a fictional three-post demo. For a real importer walkthrough, use the included synthetic `sample-export.zip`. A per-user Windows Setup is buildable from the same allowlisted files; see the release checklist before publishing it. No new GitHub release or tag is implied.
+
+![English offline library with fictional demo bookmarks](offline/docs/library-en.png)
+
+### Two editions, different guarantees
+
+| Edition | Status | What ships |
+| --- | --- | --- |
+| Offline Library (`offline/`) | Installable/portable beta candidate | Local export metadata, English/فارسی, search, opt-in browser snapshot, JSON/CSV. No media files, cloud sync or Studio backend. |
+| Studio (`desktop/`, `src/`) | Existing development source; not part of this beta | The original prototype and its history are retained. Its account-based and AI features are not validated or included in the offline installer. |
+
+**Compatibility:** source/fixture and Linux Chromium acceptance checks are documented in [the offline guide](offline/README.md). Native Windows acceptance, macOS/Safari and broader export-format coverage are separate gates. Never use a personal archive for public screenshots. App code is [MIT](LICENSE).
+
+<details><summary>Historical Studio documentation (not instructions for the offline beta)</summary>
+
 <div align="center">
 
 # 📸 Instagram Vault & AI Studio
@@ -9,7 +30,7 @@
   <a href="README.fa.md"><b>فارسی (Persian)</b></a>
 </p>
 
-[![Release](https://img.shields.io/badge/release-v1.0.0-blue.svg?style=for-the-badge)](https://github.com)
+**Historical source preview, not a published binary release.**
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](https://opensource.org/licenses/MIT)
 [![TypeScript](https://img.shields.io/badge/TypeScript-007ACC?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![React 19](https://img.shields.io/badge/React_19-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)](https://react.dev/)
@@ -28,7 +49,7 @@
 ## 🌟 Key Highlights
 
 - **🔒 100% Local-First & Private:** All downloaded photos, videos, captions, and databases remain strictly on your personal machine.
-- **🛡️ Zero-Risk Instagram Authentication:** Built-in official in-app browser window or cookie login (`sessionid`). No account passwords are ever stored or exposed.
+- **🛡️ Studio Account Connection (unverified):** Built-in official in-app browser window or cookie login (`sessionid`). This legacy feature is outside the beta.
 - **⚡ Continuous Auto-Download Pipeline:** Download entire archives of thousands of posts without interruptions, with automatic retry and rate-limit backoff.
 - **🧠 Multimodal AI Vision & Taxonomy:** Automatically categorize, tag, and summarize photos and video clips using Gemini Vision or OpenAI-compatible models.
 - **🎙️ Video Speech & Audio Transcription:** Transcribes spoken audio in Reels and videos into searchable text.
@@ -121,7 +142,7 @@ npm run dev
 
 ## 📦 Building Standalone Windows Executable (.exe)
 
-You can build a production-ready, self-contained Windows executable package (`Saved Archive.exe` and `archive-api.exe`) with a single command:
+You can build a development Windows executable package (`Saved Archive.exe` and `archive-api.exe`) with a single command:
 
 ```powershell
 # Run the included automated build script:
@@ -157,7 +178,7 @@ When previewing media or playing videos in the Inspector Drawer, the following s
 
 ## 🤝 Contributing
 
-Contributions, issues, and feature requests are welcome! Feel free to check the [issues page](https://github.com) or read our [Contribution Guidelines](CONTRIBUTING.md).
+Contributions, issues, and feature requests are welcome! Feel free to check the [issues page](https://github.com/heat-core/instagram-vault/issues) or read our [Contribution Guidelines](CONTRIBUTING.md).
 
 ---
 
@@ -170,3 +191,5 @@ This project is licensed under the **MIT License** - see the [LICENSE](LICENSE) 
 <div align="center">
   <sub>Made with ❤️ for preserving cultural digital memories and personal creative inspiration.</sub>
 </div>
+
+</details>
