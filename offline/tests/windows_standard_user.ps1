@@ -12,12 +12,27 @@ try {
     $principal = [Security.Principal.WindowsPrincipal]::new($identity)
     Check ($identity.User.Value -eq $config.Sid) 'Unexpected Windows identity.'
     Check (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) 'Test cannot run as an administrator.'
-    $local = [Environment]::GetFolderPath('LocalApplicationData')
-    $homeDir = [Environment]::GetFolderPath('UserProfile')
-    Check (-not [string]::IsNullOrWhiteSpace($homeDir)) 'A Windows user profile was not loaded.'
-    Check ($local.StartsWith($homeDir + '\', [StringComparison]::OrdinalIgnoreCase)) 'LocalAppData not scoped to the expected user profile.'
+    # A first noninteractive logon can leave shell folders missing and inherit a launcher
+    # environment. Derive the home only from the verified SID's loaded profile, then create
+    # the ordinary user directories there before asking the shell to resolve them.
+    $profileKey = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList\' + $identity.User.Value
+    $userProfileValue = (Get-ItemProperty -LiteralPath $profileKey -Name ProfileImagePath).ProfileImagePath
+    $homeDir = [IO.Path]::GetFullPath([Environment]::ExpandEnvironmentVariables($userProfileValue))
+    Check (Test-Path -LiteralPath $homeDir -PathType Container) 'The limited account profile directory was not loaded.'
     Check ((Split-Path $homeDir -Leaf) -ne $config.RunnerAccount) 'Test is using the runner administrator profile.'
-    Note 'Identity: separate user profile and non-administrator token verified.'
+    Check (Test-Path -LiteralPath ('Registry::HKEY_USERS\' + $identity.User.Value)) 'The limited account registry hive was not loaded.'
+    $env:USERPROFILE = $homeDir
+    $env:HOME = $homeDir
+    $env:LOCALAPPDATA = Join-Path $homeDir 'AppData\Local'
+    $env:APPDATA = Join-Path $homeDir 'AppData\Roaming'
+    New-Item -ItemType Directory -Path $env:LOCALAPPDATA, $env:APPDATA -Force | Out-Null
+    $local = [Environment]::GetFolderPath('LocalApplicationData', 'Create')
+    $programs = [Environment]::GetFolderPath('Programs', 'Create')
+    $prefix = $homeDir.TrimEnd('\') + '\'
+    Note "Profile $homeDir; local folder $local; Start Menu programs folder $programs"
+    Check ($local.StartsWith($prefix, [StringComparison]::OrdinalIgnoreCase)) 'LocalAppData not scoped to the expected user profile.'
+    Check ($programs.StartsWith($prefix, [StringComparison]::OrdinalIgnoreCase)) 'Start Menu not scoped to the expected user profile.'
+    Note 'Identity: separate loaded user profile and non-administrator token verified.'
 
     $env:TEMP = Join-Path $local 'Temp'
     $env:TMP = $env:TEMP
@@ -31,7 +46,7 @@ try {
     $zip = @(Get-ChildItem -LiteralPath (Join-Path $stage 'package') -Filter '*-Portable.zip')
     Check ($setup.Count -eq 1 -and $zip.Count -eq 1) 'Expected exactly one candidate installer and one portable ZIP.'
     $reg = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\InstagramVaultOfflineBeta'
-    $shortcut = Join-Path ([Environment]::GetFolderPath('Programs')) 'Instagram Vault Offline Beta.lnk'
+    $shortcut = Join-Path $programs 'Instagram Vault Offline Beta.lnk'
     foreach ($path in @($dir, $reg, $shortcut)) {
         Check (-not (Test-Path -LiteralPath $path)) 'The standard-user install is not clean.'
     }
