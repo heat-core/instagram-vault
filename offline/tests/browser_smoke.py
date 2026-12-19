@@ -184,4 +184,4 @@ class UserFlow(unittest.TestCase):
         self.assertEqual(self.rows(),3)
 
 if __name__ == "__main__":
-    unittest.main(verbosity=2)
+    unittest.main(verbosity=2, failfast=bool(os.getenv("VAULT_INSTALLED_ENTRY")))

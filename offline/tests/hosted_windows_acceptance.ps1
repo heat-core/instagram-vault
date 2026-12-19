@@ -17,7 +17,6 @@ if (-not $token.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 $name = 'VaultQA' + [guid]::NewGuid().ToString('N').Substring(0, 10)
 $password = ConvertTo-SecureString -AsPlainText -Force ("Va9!" + [Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(24)))
 $user = New-LocalUser -Name $name -Password $password -Description 'Disposable Instagram Vault acceptance account'
-$taskRegistered = $false
 try {
     $usersGroup = Get-LocalGroup -SID ([Security.Principal.SecurityIdentifier] 'S-1-5-32-545')
     if (-not (Get-LocalGroupMember -Group $usersGroup | Where-Object { $_.SID.Value -eq $user.SID.Value })) {
@@ -62,48 +61,25 @@ try {
     Write-Host "Test browser binary: Edge $((Get-Item -LiteralPath $edge).VersionInfo.ProductVersion)"
     $child = Join-Path $stage 'windows_standard_user.ps1'
     $hostExe = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
-    # The task service starts a full batch logon for the isolated profile, unlike
-    # starting an alternate identity on the runner administrator's desktop.
-    $action = New-ScheduledTaskAction -Execute $hostExe -WorkingDirectory $stage -Argument ('-NoProfile -NonInteractive -File "' + $child + '"')
-    $settings = New-ScheduledTaskSettingsSet -ExecutionTimeLimit (New-TimeSpan -Minutes 4)
     $creds = [PSCredential]::new("$env:COMPUTERNAME\$name", $password)
-    $taskOptions = @{
-        TaskName = $name
-        Action = $action
-        Settings = $settings
-        User = $creds.UserName
-        Password = $creds.GetNetworkCredential().Password
-        RunLevel = 'Limited'
+    $launch = @{
+        FilePath = $hostExe
+        Credential = $creds
+        LoadUserProfile = $true
+        WorkingDirectory = $stage
+        ArgumentList = ('-NoProfile -NonInteractive -File "' + $child + '"')
+        PassThru = $true
+        Wait = $true
     }
-    try {
-        Register-ScheduledTask @taskOptions | Out-Null
-        $taskRegistered = $true
-    } finally {
-        $taskOptions.Remove('Password')
-    }
-    $started = (Get-Date).AddSeconds(-2)
-    $deadline = (Get-Date).AddMinutes(5)
-    Start-ScheduledTask -TaskName $name
-    do {
-        Start-Sleep -Seconds 1
-        $job = Get-ScheduledTask -TaskName $name
-        $info = Get-ScheduledTaskInfo -TaskName $name
-        $finished = $info.LastRunTime -ge $started -and $job.State -eq 'Ready'
-    } while (-not $finished -and (Get-Date) -lt $deadline)
+    $p = Start-Process @launch
     foreach ($file in @('result.txt','browser.stdout.log','browser.stderr.log')) {
         $path = Join-Path $stage $file
         if (Test-Path -LiteralPath $path) { Get-Content -LiteralPath $path }
     }
-    if (-not $finished -or $info.LastTaskResult -ne 0 -or -not (Test-Path -LiteralPath (Join-Path $stage 'passed.txt'))) {
-        throw "Limited Windows user acceptance did not pass (state $($job.State), result $($info.LastTaskResult)); see child result."
+    if ($p.ExitCode -ne 0 -or -not (Test-Path -LiteralPath (Join-Path $stage 'passed.txt'))) {
+        throw "Limited Windows user acceptance did not pass (exit $($p.ExitCode)); confirm the child result above."
     }
     Write-Host 'PASS: native standard-user Windows Setup, actual installed UI, and removal/retention checks.'
 } finally {
-    if ($taskRegistered) {
-        if ((Get-ScheduledTask -TaskName $name).State -eq 'Running') {
-            Stop-ScheduledTask -TaskName $name
-        }
-        Unregister-ScheduledTask -TaskName $name -Confirm:$false
-    }
     Remove-LocalUser -SID $user.SID -ErrorAction Continue
 }
