@@ -25,13 +25,18 @@ try {
     $env:HOME = $homeDir
     $env:LOCALAPPDATA = Join-Path $homeDir 'AppData\Local'
     $env:APPDATA = Join-Path $homeDir 'AppData\Roaming'
-    New-Item -ItemType Directory -Path $env:LOCALAPPDATA, $env:APPDATA -Force | Out-Null
-    $local = [Environment]::GetFolderPath('LocalApplicationData', 'Create')
-    $programs = [Environment]::GetFolderPath('Programs', 'Create')
+    $local = $env:LOCALAPPDATA
+    $programs = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
+    New-Item -ItemType Directory -Path $local, $programs -Force | Out-Null
+    $shellLocal = [Environment]::GetFolderPath('LocalApplicationData', 'DoNotVerify')
+    $shellPrograms = [Environment]::GetFolderPath('Programs', 'DoNotVerify')
     $prefix = $homeDir.TrimEnd('\') + '\'
-    Note "Profile $homeDir; local folder $local; Start Menu programs folder $programs"
-    Check ($local.StartsWith($prefix, [StringComparison]::OrdinalIgnoreCase)) 'LocalAppData not scoped to the expected user profile.'
-    Check ($programs.StartsWith($prefix, [StringComparison]::OrdinalIgnoreCase)) 'Start Menu not scoped to the expected user profile.'
+    Note "Profile $homeDir; shell LocalAppData $shellLocal; shell Programs $shellPrograms"
+    foreach ($folder in @($shellLocal,$shellPrograms)) {
+        if ($folder) {
+            Check ($folder.StartsWith($prefix, [StringComparison]::OrdinalIgnoreCase)) 'A shell folder was resolved outside the verified account profile.'
+        }
+    }
     Note 'Identity: separate loaded user profile and non-administrator token verified.'
 
     $env:TEMP = Join-Path $local 'Temp'

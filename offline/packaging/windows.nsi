@@ -17,6 +17,13 @@ UninstPage uninstConfirm
 UninstPage instfiles
 Section "Offline library"
   SetShellVarContext current
+  StrCmp $LOCALAPPDATA "" missing_profile
+  StrCmp $SMPROGRAMS "" missing_profile profile_ready
+  missing_profile:
+  MessageBox MB_ICONSTOP|MB_OK "Windows could not resolve the current user's installation folders." /SD IDOK
+  SetErrorLevel 3
+  Abort
+  profile_ready:
   ; Never overlay an unrecognized app directory, even when /D was supplied.
   StrCpy $INSTDIR "$LOCALAPPDATA\Programs\Instagram Vault Offline Beta"
   IfFileExists "$INSTDIR\*.*" 0 install
