@@ -1,4 +1,5 @@
 # Child of hosted_windows_acceptance.ps1; executed using the disposable limited account.
+param([switch] $ProfilePrepared)
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 $stage = $PSScriptRoot
@@ -21,36 +22,49 @@ try {
     Check (Test-Path -LiteralPath $homeDir -PathType Container) 'The limited account profile directory was not loaded.'
     Check ((Split-Path $homeDir -Leaf) -ne $config.RunnerAccount) 'Test is using the runner administrator profile.'
     Check (Test-Path -LiteralPath ('Registry::HKEY_USERS\' + $identity.User.Value)) 'The limited account registry hive was not loaded.'
-    $env:USERPROFILE = $homeDir
-    $env:HOME = $homeDir
-    $env:LOCALAPPDATA = Join-Path $homeDir 'AppData\Local'
-    $env:APPDATA = Join-Path $homeDir 'AppData\Roaming'
-    $local = $env:LOCALAPPDATA
-    $programs = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
-    New-Item -ItemType Directory -Path $local, $programs -Force | Out-Null
-    # Hosted RunAs creates the SID profile/hive before Explorer has populated its Windows
-    # directory mappings. Seed just the normal folder values in this disposable SID's hive.
-    # Do not change elevation, signing, AppLocker, or browser sandbox settings.
-    $explorer = 'Registry::HKEY_USERS\' + $identity.User.Value + '\Software\Microsoft\Windows\CurrentVersion\Explorer'
-    $userFolders = Join-Path $explorer 'User Shell Folders'
-    $legacyFolders = Join-Path $explorer 'Shell Folders'
-    $relativeFolders = @{
-        'AppData' = '%USERPROFILE%\AppData\Roaming'
-        'Local AppData' = '%USERPROFILE%\AppData\Local'
-        'Programs' = '%USERPROFILE%\AppData\Roaming\Microsoft\Windows\Start Menu\Programs'
-    }
-    $legacyValues = @{ 'AppData' = $env:APPDATA; 'Local AppData' = $local; 'Programs' = $programs }
-    foreach ($regPath in @($userFolders, $legacyFolders)) {
-        if (-not (Test-Path -LiteralPath $regPath)) { New-Item -Path $regPath -Force | Out-Null }
-        foreach ($key in $relativeFolders.Keys) {
-            if ($regPath -eq $userFolders) {
-                New-ItemProperty -LiteralPath $regPath -Name $key -Value $relativeFolders[$key] -PropertyType ExpandString -Force | Out-Null
-            } else {
-                New-ItemProperty -LiteralPath $regPath -Name $key -Value $legacyValues[$key] -PropertyType String -Force | Out-Null
+    $expectedLocal = Join-Path $homeDir 'AppData\Local'
+    $expectedRoaming = Join-Path $homeDir 'AppData\Roaming'
+    if ($ProfilePrepared) {
+        Check ($env:USERPROFILE -ieq $homeDir -and $env:LOCALAPPDATA -ieq $expectedLocal -and $env:APPDATA -ieq $expectedRoaming) 'The restarted limited process did not inherit its own profile environment.'
+        $local = $expectedLocal
+        $programs = Join-Path $expectedRoaming 'Microsoft\Windows\Start Menu\Programs'
+    } else {
+        $env:USERPROFILE = $homeDir
+        $env:HOME = $homeDir
+        $env:LOCALAPPDATA = Join-Path $homeDir 'AppData\Local'
+        $env:APPDATA = Join-Path $homeDir 'AppData\Roaming'
+        $local = $env:LOCALAPPDATA
+        $programs = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
+        New-Item -ItemType Directory -Path $local, $programs -Force | Out-Null
+        # Hosted RunAs creates the SID profile/hive before Explorer has populated its Windows
+        # directory mappings. Seed just the normal folder values in this disposable SID's hive.
+        # Do not change elevation, signing, AppLocker, or browser sandbox settings.
+        $explorer = 'Registry::HKEY_USERS\' + $identity.User.Value + '\Software\Microsoft\Windows\CurrentVersion\Explorer'
+        $userFolders = Join-Path $explorer 'User Shell Folders'
+        $legacyFolders = Join-Path $explorer 'Shell Folders'
+        $relativeFolders = @{
+            'AppData' = '%USERPROFILE%\AppData\Roaming'
+            'Local AppData' = '%USERPROFILE%\AppData\Local'
+            'Programs' = '%USERPROFILE%\AppData\Roaming\Microsoft\Windows\Start Menu\Programs'
+        }
+        $legacyValues = @{ 'AppData' = $env:APPDATA; 'Local AppData' = $local; 'Programs' = $programs }
+        foreach ($regPath in @($userFolders, $legacyFolders)) {
+            if (-not (Test-Path -LiteralPath $regPath)) { New-Item -Path $regPath -Force | Out-Null }
+            foreach ($key in $relativeFolders.Keys) {
+                if ($regPath -eq $userFolders) {
+                    New-ItemProperty -LiteralPath $regPath -Name $key -Value $relativeFolders[$key] -PropertyType ExpandString -Force | Out-Null
+                } else {
+                    New-ItemProperty -LiteralPath $regPath -Name $key -Value $legacyValues[$key] -PropertyType String -Force | Out-Null
+                }
             }
         }
+        Note 'Prepared the disposable account''s default Windows shell folders within its own SID hive.'
+        # The first RunAs host can cache the launching profile's shell directories before this
+        # script starts. A fresh process inherits the corrected environment, not those caches.
+        $childArgs = '-NoProfile -NonInteractive -File "' + $PSCommandPath + '" -ProfilePrepared'
+        $second = Start-Process -FilePath (Join-Path $PSHOME 'powershell.exe') -WorkingDirectory $stage -ArgumentList $childArgs -PassThru -Wait
+        exit $second.ExitCode
     }
-    Note 'Prepared the disposable account''s default Windows shell folders within its own SID hive.'
     $shellLocal = [Environment]::GetFolderPath('LocalApplicationData', 'DoNotVerify')
     $shellPrograms = [Environment]::GetFolderPath('Programs', 'DoNotVerify')
     $prefix = $homeDir.TrimEnd('\') + '\'
