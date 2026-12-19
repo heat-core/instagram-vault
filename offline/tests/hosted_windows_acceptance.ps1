@@ -41,8 +41,18 @@ try {
         (Join-Path ([Environment]::GetEnvironmentVariable('ProgramFiles(x86)')) 'Microsoft\Edge\Application\msedge.exe')
     ) | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
     if (-not $edge) { throw 'Microsoft Edge was not found on the hosted image.' }
-    & $Python -m pip install --disable-pip-version-check --only-binary=:all: --target (Join-Path $stage 'deps') 'playwright==1.62.0'
+    $deps = Join-Path $stage 'deps'
+    & $Python -m pip install --disable-pip-version-check --only-binary=:all: --target $deps 'playwright==1.62.0'
     if ($LASTEXITCODE -ne 0) { throw 'Installing the official Playwright test dependency failed.' }
+    # On Windows pip can move unpacked wheels into --target on the same volume.
+    # Moved directories can retain the caller's Temp ACL instead of inheriting the staging ACL.
+    # Give only the disposable SID read/execute on this test dependency tree.
+    $ace = '*' + $user.SID.Value + ':(OI)(CI)RX'
+    & (Join-Path $env:SystemRoot 'System32\icacls.exe') $deps /grant $ace /T /Q
+    if ($LASTEXITCODE -ne 0) { throw 'Could not grant fixture runtime access to the disposable account.' }
+    if (-not (Test-Path -LiteralPath (Join-Path $deps 'playwright\sync_api\__init__.py') -PathType Leaf)) {
+        throw 'The official browser test package does not have the expected module layout.'
+    }
     $tests = Join-Path $stage 'offline\tests'
     $fixtures = Join-Path $stage 'offline\fixtures'
     New-Item -ItemType Directory -Path $tests, $fixtures | Out-Null

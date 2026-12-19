@@ -10,6 +10,14 @@ import tempfile
 import unittest
 import zipfile
 from pathlib import Path
+
+if os.getenv("VAULT_PYTHON_TEST_DEPS"):
+    deps = Path(os.environ["VAULT_PYTHON_TEST_DEPS"]).resolve(strict=True)
+    module_file = deps / "playwright" / "sync_api" / "__init__.py"
+    # Open explicitly so a moved wheel ACL failure cannot look like an app regression.
+    with module_file.open("rb"):
+        pass
+    sys.path.insert(0, str(deps))
 from playwright.sync_api import sync_playwright, expect
 
 OFF = Path(__file__).resolve().parents[1]

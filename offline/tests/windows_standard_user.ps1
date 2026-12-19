@@ -87,7 +87,9 @@ try {
     $env:TMP = $env:TEMP
     New-Item -ItemType Directory -Path $env:TEMP -Force | Out-Null
     $env:PYTHONUTF8 = '1'
-    $env:PYTHONPATH = Join-Path $stage 'deps'
+    $env:PYTHONNOUSERSITE = '1'
+    $env:VAULT_PYTHON_TEST_DEPS = Join-Path $stage 'deps'
+    $env:PYTHONPATH = $env:VAULT_PYTHON_TEST_DEPS
     $env:VAULT_CHROME = $config.Edge
 
     $dir = Join-Path $local 'Programs\Instagram Vault Offline Beta'
