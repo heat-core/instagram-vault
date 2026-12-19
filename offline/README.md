@@ -34,8 +34,14 @@ Omit `--makensis` to build a deterministic portable ZIP only. Each build writes 
 | Extracted portable ZIP, Linux, Chromium headless 156.0.8078.79 | 10 end-to-end tests; selected ZIP and JSON, search, filters, reimport, CSV/JSON downloads, import rollback, temporary vs saved sessions, browser relaunch, 390px RTL layout, multi-page 5,000-record fixture |
 | Package contents | Nine allowlisted portable files compared byte-for-byte with Setup payload; separate uninstaller in Setup |
 | English/Persian screens | Captured from running package; no personal bookmarks |
-| Clean install/uninstall on Windows 10/11, actual Edge/Chrome default-file association | **Not run on native Windows. Must pass before public Windows release.** |
+| Clean install/uninstall on Windows 10/11, actual Edge/Chrome default-file association | **Not run on consumer Windows. Must pass before public Windows release.** |
 | Safari, Firefox, mobile OS file-open behavior, real large or multi-part exports across current Meta schema variants | **Not verified.** Use a desktop browser and explicit JSON backups. |
+
+### Hosted Windows validation
+
+The existing CI offers an internal-branch `windows-latest` job. In its disposable runner, it rebuilds the candidate, runs Setup under a fresh standard-user profile, compares installed files to the same build's portable ZIP, and verifies the Start Menu shortcut target and per-user registration. It exercises that exact installed entry in Edge with a network-disabled browser context, using only fictional data. It checks uninstall removes only the application payload/shortcut/registration while leaving an unrelated co-located file and JSON backup outside the install path intact. No installer/test data is uploaded. Check the specific commit's job before claiming any pass.
+
+A hosted Windows Server run does not test consumer Windows 10/11 interaction, ordinary first launch from the Start Menu, Windows SmartScreen behavior for a downloaded unsigned installer, or acceptance against a live account. These remain separate public-release checks.
 
 ### Acceptance checklist before publishing
 

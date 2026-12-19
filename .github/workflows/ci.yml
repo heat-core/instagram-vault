@@ -44,3 +44,31 @@ jobs:
       - name: Build Vite bundle
         working-directory: ./desktop
         run: npm run build
+
+  offline-windows-acceptance:
+    name: Offline beta Windows standard-user acceptance
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: windows-latest
+    timeout-minutes: 12
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build and verify under a disposable limited account
+        shell: pwsh
+        run: |
+          $nsis = Join-Path ([Environment]::GetEnvironmentVariable('ProgramFiles(x86)')) 'NSIS\makensis.exe'
+          if (-not (Test-Path -LiteralPath $nsis)) {
+            choco install nsis.install --version=3.11.0 --yes --no-progress
+            if ($LASTEXITCODE -ne 0) { throw 'NSIS 3.11.0 tool installation failed.' }
+          }
+          if (-not (Test-Path -LiteralPath $nsis)) { throw 'NSIS compiler not found.' }
+          & $nsis /VERSION
+          if ($LASTEXITCODE -ne 0) { throw 'Failed to read NSIS compiler version.' }
+          $python = (Get-Command python.exe).Source
+          ./offline/tests/hosted_windows_acceptance.ps1 -Python $python -Makensis $nsis

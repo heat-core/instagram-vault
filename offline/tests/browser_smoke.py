@@ -25,14 +25,24 @@ class UserFlow(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.tmp = tempfile.TemporaryDirectory()
-        cls.package = Path(cls.tmp.name, "app")
-        with zipfile.ZipFile(os.environ["VAULT_PORTABLE"]) as z:
-            expected = {"index.html", "core.js", "import.js", "ui.js", "style.css", "LICENSE", "START-HERE.md", "THIRD-PARTY.txt", "sample-export.zip"}
-            if set(z.namelist()) != expected:
-                raise AssertionError("Unexpected portable payload")
-            z.extractall(cls.package)
+        installed = os.getenv("VAULT_INSTALLED_ENTRY")
+        if installed:
+            cls.entry = Path(installed).resolve(strict=True)
+            if cls.entry.name != "index.html":
+                raise AssertionError("Installed entry point must be index.html")
+            cls.package = cls.entry.parent
+        else:
+            cls.package = Path(cls.tmp.name, "app")
+            with zipfile.ZipFile(os.environ["VAULT_PORTABLE"]) as z:
+                expected = {"index.html", "core.js", "import.js", "ui.js", "style.css", "LICENSE", "START-HERE.md", "THIRD-PARTY.txt", "sample-export.zip"}
+                if set(z.namelist()) != expected:
+                    raise AssertionError("Unexpected portable payload")
+                z.extractall(cls.package)
+            cls.entry = cls.package / "index.html"
         cls.pw = sync_playwright().start()
         cls.launch = {"headless": True}
+        if installed and os.name == "nt":
+            cls.launch["chromium_sandbox"] = True
         if os.getenv("VAULT_CHROME"):
             cls.launch["executable_path"] = os.environ["VAULT_CHROME"]
         cls.browser = cls.pw.chromium.launch(**cls.launch)
@@ -52,7 +62,7 @@ class UserFlow(unittest.TestCase):
         self.page = self.ctx.new_page()
         self.page.on("pageerror", lambda e: self.errors.append(str(e)))
         self.page.on("dialog", lambda d: d.accept())
-        self.page.goto((self.package / "index.html").as_uri())
+        self.page.goto(self.entry.as_uri())
         self.page.locator("#choose:enabled").wait_for(timeout=12000)
         self.assertEqual(self.page.locator("#total").inner_text(), "0 posts")
     def tearDown(self):
@@ -87,6 +97,11 @@ class UserFlow(unittest.TestCase):
         with self.page.expect_download() as d: self.page.locator("#backup").click()
         backup = json.loads(d.value.path().read_bytes())
         self.assertEqual(len(backup["records"]), 2)
+        if os.getenv("VAULT_BACKUP_EVIDENCE"):
+            evidence = Path(os.environ["VAULT_BACKUP_EVIDENCE"])
+            evidence.parent.mkdir(parents=True, exist_ok=True)
+            d.value.save_as(evidence)
+            self.assertEqual(json.loads(evidence.read_bytes()), backup)
         self.page.select_option("#group", "liked")
         with self.page.expect_download() as dl: self.page.locator("#csv").click()
         import csv
@@ -152,7 +167,7 @@ class UserFlow(unittest.TestCase):
             for first in [True,False]:
                 ctx=self.pw.chromium.launch_persistent_context(profile,offline=True,**self.launch)
                 try:
-                    p=ctx.pages[0]; p.goto((self.package/"index.html").as_uri());p.locator("#choose:enabled").wait_for()
+                    p=ctx.pages[0]; p.goto(self.entry.as_uri());p.locator("#choose:enabled").wait_for()
                     if first:
                         p.locator("#files").set_input_files(self.package/"sample-export.zip");p.locator("#save:enabled").click()
                         expect(p.locator("#msg")).to_contain_text("snapshot")
