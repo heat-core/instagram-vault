@@ -6,6 +6,13 @@ $stage = $PSScriptRoot
 $report = Join-Path $stage 'result.txt'
 function Note([string] $value) { Add-Content -LiteralPath $report -Value $value -Encoding utf8 }
 function Check([bool] $condition, [string] $errorMessage) { if (-not $condition) { throw $errorMessage } }
+function FileDigest([string] $path) {
+    $stream = [IO.File]::OpenRead($path)
+    $hash = [Security.Cryptography.SHA256]::Create()
+    try { return [BitConverter]::ToString($hash.ComputeHash($stream)).Replace('-', '').ToLowerInvariant() }
+    finally { $stream.Dispose(); $hash.Dispose() }
+}
+
 
 try {
     $config = Get-Content -LiteralPath (Join-Path $stage 'case.json') -Raw | ConvertFrom-Json
@@ -92,7 +99,7 @@ try {
     foreach ($path in @($dir, $reg, $shortcut)) {
         Check (-not (Test-Path -LiteralPath $path)) 'The standard-user install is not clean.'
     }
-    Note "Setup SHA-256: $((Get-FileHash -LiteralPath $setup[0].FullName).Hash.ToLowerInvariant())"
+    Note "Setup SHA-256: $(FileDigest $setup[0].FullName)"
     $p = Start-Process -FilePath $setup[0].FullName -ArgumentList '/S' -PassThru -Wait
     Check ($p.ExitCode -eq 0) "Setup failed with exit code $($p.ExitCode)."
     $uninstaller = Join-Path $dir 'Uninstall.exe'
@@ -113,8 +120,8 @@ try {
 
     $files = @('index.html','core.js','import.js','ui.js','style.css','START-HERE.md','LICENSE','THIRD-PARTY.txt','sample-export.zip')
     $allow = $files + @('vault-beta.install','Uninstall.exe')
-    $actual = @(Get-ChildItem -LiteralPath $dir -Force | Select-Object -ExpandProperty Name)
-    Check (@(Compare-Object ($allow | Sort-Object) ($actual | Sort-Object)).Count -eq 0) 'Unexpected installed payload.'
+    Check (@(Get-ChildItem -LiteralPath $dir -Force).Count -eq $allow.Count) 'Unexpected installed payload entries.'
+    foreach ($f in $allow) { Check (Test-Path -LiteralPath (Join-Path $dir $f) -PathType Leaf) "Missing installed file: $f" }
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     $archive = [IO.Compression.ZipFile]::OpenRead($zip[0].FullName)
     try {
@@ -123,9 +130,13 @@ try {
             $e = $archive.GetEntry($f)
             Check ($null -ne $e) "Missing $f in portable ZIP."
             $stream = $e.Open()
+            $memory = [IO.MemoryStream]::new()
             try {
-                Check ((Get-FileHash -InputStream $stream).Hash -eq (Get-FileHash -LiteralPath (Join-Path $dir $f)).Hash) "Install/ZIP file mismatch: $f"
-            } finally { $stream.Dispose() }
+                $stream.CopyTo($memory)
+                $expected = [Convert]::ToBase64String($memory.ToArray())
+                $installed = [Convert]::ToBase64String([IO.File]::ReadAllBytes((Join-Path $dir $f)))
+                Check ($expected -ceq $installed) "Install/ZIP file mismatch: $f"
+            } finally { $memory.Dispose(); $stream.Dispose() }
         }
     } finally { $archive.Dispose() }
     Note 'Payload: actual installed application matches all nine portable files byte for byte.'
@@ -145,10 +156,10 @@ try {
     $b = Start-Process @open
     Check ($b.ExitCode -eq 0) "Installed browser suite returned $($b.ExitCode)."
     Check (Test-Path -LiteralPath $backup) 'Browser test did not retain the out-of-install-folder JSON backup.'
-    $before = (Get-FileHash -LiteralPath $backup).Hash
+    $before = (FileDigest $backup)
     $unrelated = Join-Path $dir 'unrelated-synthetic-sentinel.txt'
     Set-Content -LiteralPath $unrelated -Value 'Unrelated synthetic file; remove only known app files.' -Encoding utf8
-    $unrelatedBefore = (Get-FileHash -LiteralPath $unrelated).Hash
+    $unrelatedBefore = (FileDigest $unrelated)
     Note 'Browser: passed the installed-entry Edge offline suite using only fictional archives.'
 
     $u = Start-Process -FilePath $uninstaller -ArgumentList '/S' -PassThru -Wait
@@ -160,8 +171,8 @@ try {
         if ($stillPresent.Count) { Start-Sleep -Milliseconds 250 }
     } while ($stillPresent.Count -and (Get-Date) -lt $deadline)
     Check ($stillPresent.Count -eq 0) ("Uninstall did not remove app entries: " + ($stillPresent -join ', '))
-    Check ((Get-FileHash -LiteralPath $backup).Hash -eq $before) 'External JSON backup changed or disappeared.'
-    Check ((Get-FileHash -LiteralPath $unrelated).Hash -eq $unrelatedBefore) 'Uninstall modified an unrelated co-located file.'
+    Check ((FileDigest $backup) -eq $before) 'External JSON backup changed or disappeared.'
+    Check ((FileDigest $unrelated) -eq $unrelatedBefore) 'Uninstall modified an unrelated co-located file.'
     Note 'Uninstaller: removed all app payload files, marker, executable, shortcut, and per-user registry entry; preserved unrelated co-located file and external backup.'
     Set-Content -LiteralPath (Join-Path $stage 'passed.txt') -Value 'verified'
     exit 0
