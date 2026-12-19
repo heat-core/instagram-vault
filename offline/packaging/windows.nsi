@@ -1,5 +1,7 @@
 Unicode true
 Name "Instagram Vault Offline (Beta)"
+; Use the compiler directory so native Windows and POSIX use the same file references.
+!cd "${APP_DIR}"
 OutFile "${OUTPUT}"
 InstallDir "$LOCALAPPDATA\Programs\Instagram Vault Offline Beta"
 RequestExecutionLevel user
@@ -24,15 +26,15 @@ Section "Offline library"
   Abort
   install:
   SetOutPath "$INSTDIR"
-  File "${APP_DIR}/index.html"
-  File "${APP_DIR}/core.js"
-  File "${APP_DIR}/import.js"
-  File "${APP_DIR}/ui.js"
-  File "${APP_DIR}/style.css"
-  File "${APP_DIR}/START-HERE.md"
-  File "${APP_DIR}/LICENSE"
-  File "${APP_DIR}/THIRD-PARTY.txt"
-  File "${APP_DIR}/sample-export.zip"
+  File "index.html"
+  File "core.js"
+  File "import.js"
+  File "ui.js"
+  File "style.css"
+  File "START-HERE.md"
+  File "LICENSE"
+  File "THIRD-PARTY.txt"
+  File "sample-export.zip"
   FileOpen $0 "$INSTDIR\vault-beta.install" w
   FileWrite $0 "Instagram Vault Offline beta"
   FileClose $0
